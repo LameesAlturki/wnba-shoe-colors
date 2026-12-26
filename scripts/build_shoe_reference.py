@@ -39,6 +39,7 @@ def main():
             "shoe_name": names[shoe],
             "shoe_color": label["shoe_color"],
             "main_color": label["main_color"],
+            "labeled_by": label["labeled_by"],
             "confidence": confidence(label, pixels),
             "pixel_shoe_color": pixels.get("pixel_shoe_color", ""),
             "pixel_main_color": pixels.get("pixel_main_color", ""),

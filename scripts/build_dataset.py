@@ -75,18 +75,19 @@ def find_flags(row, color, main, shoe, date):
     """List anything about this row that deserves a second look."""
     flags = []
     human = bool(row["Shoe color"])
+    image = shoe.get("labeled_by") == "image"
     if not color:
         flags.append("no_color")
     if color == "Not white" and not main:
         flags.append("missing_main_color")
     if main and main not in MAIN_COLORS:
         flags.append("nonstandard_main_color")
-    if human and shoe:
+    if human and image:
         if (shoe["shoe_color"] == "Not white") != (color == "Not white"):
             flags.append("human_and_image_disagree_on_white")
         elif color == "Not white" and main and shoe["main_color"] != main:
             flags.append("human_and_image_disagree_on_main_color")
-    if not human and shoe.get("confidence") == "low":
+    if not human and image and shoe["confidence"] == "low":
         flags.append("borderline_white")
     if shoe.get("release_date", "") > date:
         flags.append("worn_before_listed_release")
@@ -116,6 +117,10 @@ def main():
             color, main_color = row["Shoe color"], row["Main color"]
         else:
             color, main_color = shoe.get("shoe_color", ""), shoe.get("main_color", "")
+        # some shoes were labeled by a person, and that label is reused in every game
+        by_human = row["Shoe color"] or shoe.get("labeled_by") == "human"
+        image = shoe if shoe.get("labeled_by") == "image" else {}
+
         name = shoe.get("shoe_name") or row["Shoe brand/model"]
         full.append({
             "game_number": row["Game #"],
@@ -135,12 +140,12 @@ def main():
             "main_color": main_color,
             # one color per row
             "dominant_color": "White" if color in ("White", "Mostly white") else main_color,
-            "label_source": "human" if row["Shoe color"] else "image" if color else "",
+            "label_source": "human" if by_human else "image" if color else "",
             "human_shoe_color": row["Shoe color"],
             "human_main_color": row["Main color"],
-            "image_shoe_color": shoe.get("shoe_color", ""),
-            "image_main_color": shoe.get("main_color", ""),
-            "image_confidence": shoe.get("confidence", ""),
+            "image_shoe_color": image.get("shoe_color", ""),
+            "image_main_color": image.get("main_color", ""),
+            "image_confidence": image.get("confidence", ""),
             "brand": next((b for start, b in BRANDS.items() if name.lower().startswith(start)), ""),
             "shoe_name": name,
             "colorway_id": shoe.get("colorway_id", ""),
