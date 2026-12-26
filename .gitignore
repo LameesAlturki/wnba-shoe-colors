@@ -1,0 +1,10 @@
+# local environment
+.venv/
+__pycache__/
+.DS_Store
+
+# downloaded pages and images, the scripts fetch these again if missing
+.cache/
+
+# short local version of the dataset
+/2026 season wnba Shoe colors.csv
