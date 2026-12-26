@@ -7,21 +7,24 @@ from common import DATA, read_csv
 SETUP_GAMES = {"1", "3"}
 
 def main():
+    # only rows with both a human label and an image label
     rows = [r for r in read_csv(DATA / "shoe_colors_full.csv")
-            if r["label_source"] == "human" and r["game_number"] not in SETUP_GAMES]
-    white_split = three_way = with_main = 0
+            if r["human_shoe_color"] and r["image_shoe_color"] and r["game_number"] not in SETUP_GAMES]
+    white_split = three_way = both_not_white = same_main = 0
     for r in rows:
         human, image = r["human_shoe_color"], r["image_shoe_color"]
-        same_split = (human == "Not white") == (image == "Not white")
-        white_split += same_split
+        white_split += (human == "Not white") == (image == "Not white")
         three_way += human == image
-        with_main += same_split and (human != "Not white" or r["human_main_color"] == r["image_main_color"])
+        # main color only matters when both say the shoe isn't white
+        if human == image == "Not white":
+            both_not_white += 1
+            same_main += r["human_main_color"] == r["image_main_color"]
 
     print(len(rows), "human labeled rows")
-    for name, hits in [("white or mostly white vs. not white", white_split),
-                       ("white / mostly white / not white", three_way),
-                       ("white split + main color if not white", with_main)]:
-        print(f"{name}: {hits}/{len(rows)} ({hits / len(rows):.0%})")
+    for name, hits, total in [("white or mostly white vs. not white", white_split, len(rows)),
+                              ("white / mostly white / not white", three_way, len(rows)),
+                              ("main color when both say not white", same_main, both_not_white)]:
+        print(f"{name}: {hits}/{total} ({hits / total:.0%})")
 
 if __name__ == "__main__":
     main()
